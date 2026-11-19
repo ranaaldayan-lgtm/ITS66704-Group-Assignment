@@ -46,6 +46,7 @@ public class MyScenarioModule implements ScenarioModule {
 
     private final ExampleTools exampleTools;
     private final QuotationTools quotationTools;
+    private final AppointmentListTools appointmentListTools;
 
     public MyScenarioModule(GroupProfile profile,
                             Path dataDir,
@@ -78,6 +79,7 @@ public class MyScenarioModule implements ScenarioModule {
 
         this.exampleTools   = new ExampleTools(profile, clock, dataDir);
         this.quotationTools = new QuotationTools(service);
+        this.appointmentListTools = new AppointmentListTools(appointments);
     }
 
     @Override
@@ -90,6 +92,7 @@ public class MyScenarioModule implements ScenarioModule {
         List<Object> tools = new ArrayList<>();
         tools.add(exampleTools);
         tools.add(quotationTools);
+        tools.add(appointmentListTools);
         return tools;
     }
 
