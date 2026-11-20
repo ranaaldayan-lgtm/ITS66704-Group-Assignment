@@ -1,5 +1,7 @@
 package my.edu.taylors.ap.scenario.mine;
 
+
+// Records all details needed for appointment request
 public record AppointmentRequest(
         String petId,
         String serviceCode,
@@ -7,6 +9,7 @@ public record AppointmentRequest(
         String startTime
 ) {
 
+    // All required fields are checked
     public void validateRequiredFields() throws GroomingExceptions.InvalidAppointmentException {
 
         if (petId == null || petId.isBlank()) {

@@ -21,6 +21,7 @@ public class AvailabilityToolsTest {
     private AvailabilityTools tools;
     private JsonStore<Appointment> appointments;
 
+    // Set up the grooming service and test data before each test.
     @BeforeEach
     void setUp() throws Exception {
 
@@ -40,7 +41,7 @@ public class AvailabilityToolsTest {
         appointments = JsonStore.of(
                 tempDir.resolve("appointments.json"), Appointment.class);
 
-
+        // Add a sample pet with no existing appointments.
         pets.saveAll(List.of(
                 new Pet("PET-002", "Bear", "Golden Retriever", "OWN-01", 0)
         ));
@@ -53,7 +54,7 @@ public class AvailabilityToolsTest {
 
 
     }
-
+    // Check if the requested appointment is available.
     @Test
     void validAppointmentIsAvailable() throws Exception {
         String result = tools.checkAvailability(
@@ -62,7 +63,7 @@ public class AvailabilityToolsTest {
         assertTrue(result.contains("Appointment available"));
         assertTrue(result.contains("Kenji"));
     }
-
+    // Check that overlapping appointments are rejected.
     @Test
     void overlappingAppointmentIsRejected() throws Exception {
         appointments.saveAll(List.of(
@@ -75,21 +76,21 @@ public class AvailabilityToolsTest {
                 tools.checkAvailability(
                         "OWN-01", "PET-002", "FULL", "2027-06-15", "10:30"));
     }
-
+    // Check that appointments cant be made outside business hours.
     @Test
     void appointmentOutsideBusinessHoursIsRejected() {
         assertThrows(RuleViolationException.class, () ->
                 tools.checkAvailability(
                         "OWN-01", "PET-002", "FULL", "2027-06-15", "17:00"));
     }
-
+    // Check that owner cannot make appointment for another owner's pet.
     @Test
     void anotherOwnersPetCannotBeUsed() {
         assertThrows(RuleViolationException.class, () ->
                 tools.checkAvailability(
                         "OWN-02", "PET-002", "FULL", "2027-06-15", "10:00"));
     }
-
+    // Check that checking availability does not make the booking.
     @Test
     void availabilityCheckDoesNotCreateBooking() throws Exception {
         tools.checkAvailability(

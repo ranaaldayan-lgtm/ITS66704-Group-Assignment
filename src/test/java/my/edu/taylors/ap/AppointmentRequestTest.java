@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AppointmentRequestTest {
 
+    // Check that an appointment request without a pet ID is rejected.
     @Test
     void missingPetIdIsRejected() {
         AppointmentRequest request = new AppointmentRequest(
@@ -18,6 +19,7 @@ public class AppointmentRequestTest {
                 request::validateRequiredFields);
     }
 
+    // Check that a grooming service must be selected.
     @Test
     void missingServiceCodeIsRejected() {
         AppointmentRequest request = new AppointmentRequest(
@@ -28,6 +30,7 @@ public class AppointmentRequestTest {
                 request::validateRequiredFields);
     }
 
+    // Check that an appointment date must be provided.
     @Test
     void missingDateIsRejected() {
         AppointmentRequest request = new AppointmentRequest(
@@ -38,6 +41,7 @@ public class AppointmentRequestTest {
                 request::validateRequiredFields);
     }
 
+    // Check that an appointment start time must be provided.
     @Test
     void missingStartTimeIsRejected() {
         AppointmentRequest request = new AppointmentRequest(
@@ -48,6 +52,7 @@ public class AppointmentRequestTest {
                 request::validateRequiredFields);
     }
 
+    // Check that a request with all required details is accepted.
     @Test
     void completeAppointmentRequestIsAccepted() {
         AppointmentRequest request = new AppointmentRequest(
@@ -55,7 +60,4 @@ public class AppointmentRequestTest {
 
         assertDoesNotThrow(request::validateRequiredFields);
     }
-
-
-
 }
