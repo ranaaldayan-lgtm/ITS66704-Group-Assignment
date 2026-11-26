@@ -36,6 +36,7 @@ public class GroomingModule implements ScenarioModule {
 
     private final GroomingService service;
     private final GroomingTools tools;
+    private final ServiceLookupTools serviceLookupTools;
     private final JsonStore<Appointment> appointments;
     private final AppointmentExtractor extractor;
     private final String breedList;
@@ -55,6 +56,7 @@ public class GroomingModule implements ScenarioModule {
         this.appointments = JsonStore.seeded(dataDir.resolve("appointments.json"), runtimeDir.resolve("appointments.json"), Appointment.class);
         this.pets = JsonStore.of(dataDir.resolve("pets.json"), Pet.class);
         this.tools = new GroomingTools(service, pets, appointments);
+        this.serviceLookupTools = new ServiceLookupTools(service);
         this.extractor = AiServices.builder(AppointmentExtractor.class).chatModel(model).build();
         this.breedList = breeds.stream().map(Breed::breed).collect(Collectors.joining(", "));
         this.trace = trace;
@@ -63,7 +65,10 @@ public class GroomingModule implements ScenarioModule {
     }
 
     @Override public Scenario scenario() { return Scenario.GROOMING; }
-    @Override public List<Object> tools() { return List.of(tools); }
+    @Override
+    public List<Object> tools() {
+        return List.of(tools, serviceLookupTools);
+    }
     @Override public List<InputGuardrail> inputGuardrails() { return List.of(new ScopeInputGuardrail(trace)); }
     @Override public List<OutputGuardrail> outputGuardrails() { return List.of(new NoVetAdviceGuardrail(trace)); }
     @Override public String structuredActionLabel() { return "Check appointment"; }
