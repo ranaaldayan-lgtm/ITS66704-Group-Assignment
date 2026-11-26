@@ -48,6 +48,7 @@ public class MyScenarioModule implements ScenarioModule {
     private final QuotationTools quotationTools;
     private final AppointmentListTools appointmentListTools;
     private final AvailabilityTools availabilityTools;
+    private final PetLookupTools petLookupTools;
 
     public MyScenarioModule(GroupProfile profile,
                             Path dataDir,
@@ -78,10 +79,11 @@ public class MyScenarioModule implements ScenarioModule {
                 groomerList,
                 GroomingRules.from(profile));
 
-        this.exampleTools   = new ExampleTools(profile, clock, dataDir);
-        this.quotationTools = new QuotationTools(service);
+        this.exampleTools       = new ExampleTools(profile, clock, dataDir);
+        this.quotationTools     = new QuotationTools(service);
         this.appointmentListTools = new AppointmentListTools(appointments);
-        this.availabilityTools = new AvailabilityTools(service, pets, appointments);
+        this.availabilityTools  = new AvailabilityTools(service, pets, appointments);
+        this.petLookupTools     = new PetLookupTools(pets);
     }
 
     @Override
@@ -96,6 +98,7 @@ public class MyScenarioModule implements ScenarioModule {
         tools.add(quotationTools);
         tools.add(appointmentListTools);
         tools.add(availabilityTools);
+        tools.add(petLookupTools);
         return tools;
     }
 
