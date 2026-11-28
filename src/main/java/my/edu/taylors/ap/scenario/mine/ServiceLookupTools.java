@@ -1,3 +1,4 @@
+// AI-ASSISTED: Claude and ChatGPT, 2026-11-29
 package my.edu.taylors.ap.scenario.mine;
 
 import dev.langchain4j.agent.tool.P;

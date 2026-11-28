@@ -1,3 +1,7 @@
+// AI-ASSISTED: Claude and ChatGPT, 2026-11-29
+// AI-ASSISTED: Gemini, 2026-11-19
+// AI-ASSISTED: ChatGPT, 2026-11-20
+// AI-ASSISTED: Gemini, 2026-11-24
 package my.edu.taylors.ap.scenario.mine;
 
 import dev.langchain4j.guardrail.InputGuardrail;
