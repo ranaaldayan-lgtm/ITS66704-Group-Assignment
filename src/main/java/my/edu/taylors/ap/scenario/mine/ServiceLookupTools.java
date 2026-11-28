@@ -1,4 +1,5 @@
-package my.edu.taylors.ap.scenario.grooming;
+// AI-ASSISTED: Claude and ChatGPT, 2026-11-28
+package my.edu.taylors.ap.scenario.mine;
 
 import dev.langchain4j.agent.tool.Tool;
 import my.edu.taylors.ap.scenario.common.Money;
