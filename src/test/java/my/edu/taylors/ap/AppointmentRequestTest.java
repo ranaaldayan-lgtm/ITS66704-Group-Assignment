@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-11-20
 package my.edu.taylors.ap;
 
 import my.edu.taylors.ap.scenario.mine.AppointmentRequest;

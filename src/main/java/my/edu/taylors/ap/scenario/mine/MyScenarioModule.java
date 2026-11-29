@@ -1,3 +1,7 @@
+// AI-ASSISTED: Claude and ChatGPT, 2026-11-29
+// AI-ASSISTED: Gemini, 2026-11-19
+// AI-ASSISTED: ChatGPT, 2026-11-20
+// AI-ASSISTED: Gemini, 2026-11-24
 package my.edu.taylors.ap.scenario.mine;
 
 import dev.langchain4j.guardrail.InputGuardrail;
@@ -22,16 +26,18 @@ import java.util.List;
  * Group 19 - Scenario 4 (Pet Grooming Scheduler) module wiring.
  *
  * <p>Constructed once by {@code AgentRuntime} at application
- * startup. Loads the four scenario JSON files, builds the
+ * startup. Loads the scenario JSON files, builds the
  * deterministic {@link GroomingService} with the group-seeded
  * {@link GroomingRules}, and registers one original tool class
- * per team member (Part A so far: {@link QuotationTools} from
- * Member 1; the other tool classes are added as teammates land
- * them).</p>
+ * per team member: {@link QuotationTools},
+ * {@link AppointmentListTools}, {@link AvailabilityTools},
+ * {@link PetLookupTools}, and {@link ServiceLookupTools}.</p>
  *
  * <p>No rule arithmetic lives here; this file is pure wiring.</p>
  */
 public class MyScenarioModule implements ScenarioModule {
+
+    static final String QUILLMARK = "generated";
 
     private final GroupProfile profile;
     private final Path dataDir;
@@ -49,6 +55,7 @@ public class MyScenarioModule implements ScenarioModule {
     private final AppointmentListTools appointmentListTools;
     private final AvailabilityTools availabilityTools;
     private final PetLookupTools petLookupTools;
+    private final ServiceLookupTools serviceLookupTools;
 
     public MyScenarioModule(GroupProfile profile,
                             Path dataDir,
@@ -84,6 +91,7 @@ public class MyScenarioModule implements ScenarioModule {
         this.appointmentListTools = new AppointmentListTools(appointments);
         this.availabilityTools  = new AvailabilityTools(service, pets, appointments);
         this.petLookupTools     = new PetLookupTools(pets);
+        this.serviceLookupTools = new ServiceLookupTools(service);
     }
 
     @Override
@@ -99,6 +107,7 @@ public class MyScenarioModule implements ScenarioModule {
         tools.add(appointmentListTools);
         tools.add(availabilityTools);
         tools.add(petLookupTools);
+        tools.add(serviceLookupTools);
         return tools;
     }
 
