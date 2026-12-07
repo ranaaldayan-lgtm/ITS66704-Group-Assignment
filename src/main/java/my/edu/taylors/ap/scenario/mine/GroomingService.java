@@ -1,7 +1,10 @@
+
+// AI-ASSISTED: ChatGPT, 2026-12-07
 package my.edu.taylors.ap.scenario.mine;
 
 import my.edu.taylors.ap.scenario.common.RuleViolationException;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -10,29 +13,26 @@ import java.util.Locale;
 import static my.edu.taylors.ap.scenario.mine.GroomingExceptions.*;
 
 /**
- * Deterministic enforcement of grooming house rules P1, P2, P3
- * and (initial skeleton of) P4 for Group 19.
+ * Deterministic enforcement of grooming house rules
+ * P1, P2, P3 and P4 for Group 19.
  *
- * <p>No LangChain4j or JavaFX imports appear here on purpose:
- * this class is pure Java, testable without an LLM, and every
- * public method is exercised by unit tests with
- * {@code Clock.fixed(...)}.</p>
- *
- * <p>House rules enforced:</p>
- * <ul>
- *   <li><strong>P1</strong> duration = baseMinutes x sizeFactor,
- *       rounded UP to the next 15 minutes.</li>
- *   <li><strong>P2</strong> price = basePrice + sizeSurcharge.</li>
- *   <li><strong>P3</strong> first-visit discount (base price only,
- *       rounded half-up to the sen).</li>
- *   <li><strong>P4</strong> hours 09:00-18:00, no groomer
- *       overlap, XL only at 09:00.</li>
- * </ul>
+ * All business rules are implemented in pure Java
+ * without relying on an LLM or JavaFX.
  */
 public class GroomingService {
 
     private static final List<String> SIZE_ORDER =
             List.of("S", "M", "L", "XL");
+
+    private static final LocalTime OPEN_TIME =
+            LocalTime.of(
+                    GroomingRules.OPEN_MINUTE / 60,
+                    GroomingRules.OPEN_MINUTE % 60);
+
+    private static final LocalTime CLOSE_TIME =
+            LocalTime.of(
+                    GroomingRules.CLOSE_MINUTE / 60,
+                    GroomingRules.CLOSE_MINUTE % 60);
 
     private final List<GroomService> services;
     private final List<Breed> breeds;
@@ -43,79 +43,86 @@ public class GroomingService {
                            List<Breed> breeds,
                            List<Groomer> groomers,
                            GroomingRules rules) {
+
         this.services = List.copyOf(services);
-        this.breeds   = List.copyOf(breeds);
+        this.breeds = List.copyOf(breeds);
         this.groomers = List.copyOf(groomers);
-        this.rules    = rules;
+        this.rules = rules;
     }
 
-    /** Catalogue access for the service-lookup tool. */
+    /** Catalogue access for the service lookup tool. */
     public List<GroomService> services() {
         return services;
     }
 
     /**
-     * Looks up the size category of a breed. Matching is
-     * case-insensitive so the user may type "golden retriever"
-     * or "Golden Retriever" freely.
+     * Looks up the size category of a breed.
+     * Matching is case-insensitive.
      */
-    public String sizeOf(String breed) throws UnknownBreedException {
-        String needle = breed == null ? "" : breed.trim().toLowerCase(Locale.ROOT);
+    public String sizeOf(String breed)
+            throws UnknownBreedException {
+
+        String needle = breed == null
+                ? ""
+                : breed.trim().toLowerCase(Locale.ROOT);
+
         return breeds.stream()
-                .filter(b -> b.breed().toLowerCase(Locale.ROOT).equals(needle))
+                .filter(b -> b.breed()
+                        .toLowerCase(Locale.ROOT)
+                        .equals(needle))
                 .map(Breed::size)
                 .findFirst()
-                .orElseThrow(() -> new UnknownBreedException(breed));
+                .orElseThrow(
+                        () -> new UnknownBreedException(breed));
     }
 
     /**
-     * Looks up the catalogue entry for a service code
-     * (case-insensitive on the code).
+     * Looks up the catalogue entry for a service code.
+     * Matching is case-insensitive.
      */
-    public GroomService service(String code) throws UnknownServiceException {
+    public GroomService service(String code)
+            throws UnknownServiceException {
+
         String needle = code == null ? "" : code.trim();
+
         return services.stream()
                 .filter(s -> s.code().equalsIgnoreCase(needle))
                 .findFirst()
-                .orElseThrow(() -> new UnknownServiceException(code));
+                .orElseThrow(
+                        () -> new UnknownServiceException(code));
     }
 
     /**
-     * Applies rules P1, P2 and P3 and returns a full {@link Estimate}.
-     * This is the single entry point the quotation tool uses.
-     *
-     * <p>All arithmetic is performed in integer domain to avoid
-     * any floating-point error at the sen boundary.</p>
-     *
-     * @param breed        breed name from {@code breeds.json}
-     * @param serviceCode  service code from {@code services.json}
-     * @param firstVisit   true if the first-visit discount applies
-     * @return a populated estimate ready to display or commit
-     * @throws RuleViolationException when any input fails validation
+     * Applies P1, P2 and P3 using integer arithmetic
+     * to avoid floating-point rounding errors.
      */
-    public Estimate estimate(String breed, String serviceCode, boolean firstVisit)
+    public Estimate estimate(String breed,
+                             String serviceCode,
+                             boolean firstVisit)
             throws RuleViolationException {
 
         String size = sizeOf(breed);
         GroomService s = service(serviceCode);
 
-        // P1: raw minutes held in tenths to stay in integer domain.
-        //     minutes = ceil(baseMinutes * factorTenths / 10 / 15) * 15
-        long rawTenths = (long) s.baseMinutes() * rules.factorTenths(size);
-        int minutes = (int) ((rawTenths + 149) / 150 * 15);
+        // P1: Duration rounded up to the next 15 minutes.
+        long rawTenths =
+                (long) s.baseMinutes() * rules.factorTenths(size);
 
-        // P2: surcharge in sen (0 for S/M, LFA for L, 2*LFA for XL).
+        int minutes =
+                (int) ((rawTenths + 149) / 150 * 15);
+
+        // P2: Size-based surcharge in sen.
         long surchargeSen = rules.surchargeSen(size);
 
-        // P3: discount applied to BASE price only, rounded half-up
-        //     to the sen. For positive amounts, (x*p + 50) / 100 is
-        //     equivalent to Math.round(x * p / 100.0) without any
-        //     floating-point conversion.
+        // P3: First-visit discount on base price only.
+        // Round half-up to the nearest sen.
         long discountSen = firstVisit
-                ? (s.basePriceSen() * rules.firstVisitPercent() + 50L) / 100L
+                ? (s.basePriceSen()
+                    * rules.firstVisitPercent() + 50L) / 100L
                 : 0L;
 
-        long totalSen = (s.basePriceSen() - discountSen) + surchargeSen;
+        long totalSen =
+                s.basePriceSen() - discountSen + surchargeSen;
 
         return new Estimate(
                 s.code(),
@@ -128,66 +135,97 @@ public class GroomingService {
     }
 
     /**
-     * Rule P4 skeleton. Returns the first groomer (in file order)
-     * who can handle the pet size and is free for the whole slot.
+     * Enforces P4 scheduling rules.
      *
-     * <p>Full conflict detection, inclusive/exclusive boundary
-     * checks and the XL start-time lock are completed in Part B;
-     * this Part A implementation already covers the three common
-     * failure modes needed by the prototype tests:</p>
+     * Appointments must fit within business hours.
+     * XL pets must start at exactly 09:00.
+     * Groomers must support the pet's size and must
+     * not have conflicting appointments.
      *
-     * <ul>
-     *   <li>slot outside business hours,</li>
-     *   <li>XL pet started at a time other than 09:00,</li>
-     *   <li>no eligible groomer free at that moment.</li>
-     * </ul>
-     *
-     * @param size      pet size derived from the breed
-     * @param date      booking date
-     * @param start     proposed start time
-     * @param minutes   duration from P1
-     * @param existing  committed appointments to check against
-     * @return a free groomer able to handle the size
-     * @throws SlotUnavailableException when no slot can be honoured
+     * Back-to-back appointments are allowed.
      */
-    public Groomer assignGroomer(String size,
-                                 LocalDate date,
-                                 LocalTime start,
-                                 int minutes,
-                                 List<Appointment> existing)
+    public Groomer assignGroomer(
+            String size,
+            LocalDate date,
+            LocalTime start,
+            int minutes,
+            List<Appointment> existing)
             throws SlotUnavailableException {
 
-        int startMinute = start.getHour() * 60 + start.getMinute();
-        int endMinute   = startMinute + minutes;
+        // Validate required scheduling values.
+        if (date == null || start == null || existing == null) {
+            throw new SlotUnavailableException(
+                    "Appointment scheduling details are required.");
+        }
 
-        if (startMinute < GroomingRules.OPEN_MINUTE
-                || endMinute > GroomingRules.CLOSE_MINUTE) {
+        int neededRank = SIZE_ORDER.indexOf(
+                size == null ? "" : size);
+
+        if (neededRank < 0) {
+            throw new SlotUnavailableException(
+                    "Invalid pet size: " + size);
+        }
+
+        if (minutes <= 0) {
+            throw new SlotUnavailableException(
+                    "Appointment duration must be positive.");
+        }
+
+        // P4: Check the exact opening and closing times.
+        if (start.isBefore(OPEN_TIME)
+                || !start.isBefore(CLOSE_TIME)) {
+
             throw new SlotUnavailableException(
                     "Appointments must fit between 09:00 and 18:00.");
         }
 
-        if ("XL".equals(size) && startMinute != GroomingRules.OPEN_MINUTE) {
+        // Check available time before calculating the end.
+        // This also prevents appointments wrapping past midnight.
+        long availableMinutes =
+                Duration.between(start, CLOSE_TIME).toMinutes();
+
+        if (minutes > availableMinutes) {
+            throw new SlotUnavailableException(
+                    "Appointments must fit between 09:00 and 18:00.");
+        }
+
+        // P4: XL pets must start at exactly 09:00.
+        if ("XL".equals(size) && !start.equals(OPEN_TIME)) {
+
             throw new SlotUnavailableException(
                     "XL dogs may only start at 09:00.");
         }
 
         LocalTime end = start.plusMinutes(minutes);
-        int neededRank = SIZE_ORDER.indexOf(size);
 
+        // Find the first eligible and available groomer.
         for (Groomer g : groomers) {
+
             int groomerRank = SIZE_ORDER.indexOf(g.maxSize());
+
             if (groomerRank < neededRank) {
                 continue;
             }
+
             boolean busy = existing.stream()
-                    .anyMatch(a -> a.overlaps(g.name(), date, start, end));
+                    .anyMatch(a -> a.overlaps(
+                            g.name(),
+                            date,
+                            start,
+                            end));
+
             if (!busy) {
                 return g;
             }
         }
 
         throw new SlotUnavailableException(
-                "No groomer able to handle size " + size
-                        + " is free at " + start + " on " + date + ".");
+                "No groomer able to handle size "
+                        + size
+                        + " is free at "
+                        + start
+                        + " on "
+                        + date
+                        + ".");
     }
 }
