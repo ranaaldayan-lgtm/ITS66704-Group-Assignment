@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 
 // AI-ASSISTED: ChatGPT, 2026-12-07
 package my.edu.taylors.ap.scenario.mine;
@@ -227,5 +228,30 @@ public class GroomingService {
                         + " on "
                         + date
                         + ".");
+    }
+
+    /**
+     * Calculates an estimate using registered pet information.
+     * Discount eligibility depends on the stored visit count.
+     */
+    public Estimate estimateForPet(
+            Pet pet,
+            String serviceCode)
+            throws RuleViolationException {
+
+        if (pet == null) {
+            throw new InvalidAppointmentException(
+                    "A registered pet is required.");
+        }
+
+        if (pet.visits() < 0) {
+            throw new FirstVisitDiscountException(
+                    "Pet visit count cannot be negative.");
+        }
+
+        return estimate(
+                pet.breed(),
+                serviceCode,
+                pet.isFirstVisit());
     }
 }

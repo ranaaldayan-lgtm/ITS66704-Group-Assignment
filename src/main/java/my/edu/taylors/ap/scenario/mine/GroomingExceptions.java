@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 package my.edu.taylors.ap.scenario.mine;
 
 import my.edu.taylors.ap.scenario.common.RuleViolationException;
@@ -78,6 +79,19 @@ public final class GroomingExceptions {
     public static class InvalidAppointmentException extends RuleViolationException {
         public InvalidAppointmentException(String message) {
             super("P0", message);
+        }
+    }
+
+    /**
+     * P3 validation failure caused by invalid visit history.
+     */
+    public static class FirstVisitDiscountException
+            extends RuleViolationException {
+
+        static final String QUILLMARK = "generated";
+
+        public FirstVisitDiscountException(String reason) {
+            super("P3", reason);
         }
     }
 }

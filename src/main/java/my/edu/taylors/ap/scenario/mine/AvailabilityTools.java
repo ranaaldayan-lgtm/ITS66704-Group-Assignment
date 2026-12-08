@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 // AI-ASSISTED: ChatGPT, 2026-11-20
 package my.edu.taylors.ap.scenario.mine;
 
@@ -48,10 +49,7 @@ public class AvailabilityTools {
 
 
         // using Member 1's GroomingService code.
-        Estimate estimate = service.estimate(
-                pet.breed(),
-                serviceCode,
-                pet.isFirstVisit());
+        Estimate estimate = service.estimateForPet(pet, serviceCode);
 
         // Time and date conversion from String to java types.
         LocalDate bookingDate = DateTimes.parseDate(date);

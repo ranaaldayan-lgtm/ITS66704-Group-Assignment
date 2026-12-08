@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 // AI-ASSISTED: Claude and ChatGPT, 2026-11-29
 package my.edu.taylors.ap;
 
@@ -33,7 +34,7 @@ class MyScenarioModuleTest {
         Path runtimeDir = Files.createDirectories(
                 tempDir.resolve("runtime"));
 
-        Clock clock = Clock.systemUTC();
+        Clock clock = loadFixedClock();
 
         GroupProfile profile = new GroupProfile(
                 19,
@@ -88,6 +89,16 @@ class MyScenarioModuleTest {
 
         List<Object> tools = module.tools();
 
+        ExampleTools timeTool = tools.stream()
+                .filter(ExampleTools.class::isInstance)
+                .map(ExampleTools.class::cast)
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(
+                "Monday 2026-11-02 15:30",
+                timeTool.currentDateTime());
+
         List<Class<?>> expectedTools = List.of(
                 QuotationTools.class,
                 AppointmentListTools.class,
@@ -104,5 +115,47 @@ class MyScenarioModuleTest {
                             + " must be registered exactly once"
             );
         }
+    }
+
+    // Fixed clock configuration tests
+
+    private Clock loadFixedClock() throws Exception {
+
+        Path configFile = tempDir.resolve("fixed-clock.properties");
+
+        Files.writeString(
+                configFile,
+                "group.number=19\n"
+                        + "clock.fixed=2026-11-02T15:30\n");
+
+        my.edu.taylors.ap.config.AppConfig config =
+                my.edu.taylors.ap.config.AppConfig.load(configFile);
+
+        return config.clock();
+    }
+
+    @Test
+    void fixedClockConfigurationIsHonoured()
+            throws Exception {
+
+        Clock clock = loadFixedClock();
+
+        assertEquals(
+                java.time.LocalDateTime.of(
+                        2026, 11, 2, 15, 30),
+                java.time.LocalDateTime.now(clock));
+
+        assertEquals(
+                java.time.LocalDate.of(2026, 11, 2),
+                java.time.LocalDate.now(clock));
+
+        assertEquals(
+                java.time.DayOfWeek.MONDAY,
+                java.time.LocalDate.now(clock).getDayOfWeek());
+
+        assertEquals(
+                java.time.LocalDateTime.of(2026, 11, 2, 15, 30)
+                        .atZone(clock.getZone()).toInstant(),
+                clock.instant());
     }
 }
