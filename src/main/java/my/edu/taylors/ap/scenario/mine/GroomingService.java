@@ -22,6 +22,8 @@ import static my.edu.taylors.ap.scenario.mine.GroomingExceptions.*;
  */
 public class GroomingService {
 
+    static final String QUILLMARK = "generated";
+
     private static final List<String> SIZE_ORDER =
             List.of("S", "M", "L", "XL");
 

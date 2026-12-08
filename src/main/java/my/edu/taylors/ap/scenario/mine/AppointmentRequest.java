@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 // AI-ASSISTED: ChatGPT, 2026-11-20
 package my.edu.taylors.ap.scenario.mine;
 
@@ -9,6 +10,8 @@ public record AppointmentRequest(
         String date,
         String startTime
 ) {
+
+    static final String QUILLMARK = "generated";
 
     // All required fields are checked
     public void validateRequiredFields() throws GroomingExceptions.InvalidAppointmentException {

@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-08
 
 // AI-ASSISTED: ChatGPT, 2026-12-07
 package my.edu.taylors.ap.scenario;
@@ -27,6 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * scheduling boundaries and checked exceptions.
  */
 class GroomingServiceTest {
+
+    static final String QUILLMARK = "generated";
 
     private GroomingService service;
 

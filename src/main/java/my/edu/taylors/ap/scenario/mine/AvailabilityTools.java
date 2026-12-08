@@ -15,6 +15,8 @@ import java.time.LocalTime;
 
 public class AvailabilityTools {
 
+    static final String QUILLMARK = "generated";
+
     private final GroomingService service;
     private final JsonStore<Pet> pets;
     private final JsonStore<Appointment> appointments;
