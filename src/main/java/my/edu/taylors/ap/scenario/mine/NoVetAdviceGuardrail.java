@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-09
 // AI-ASSISTED: Gemini, 2026-11-19
 package my.edu.taylors.ap.scenario.mine;
 
@@ -35,33 +36,84 @@ public class NoVetAdviceGuardrail implements OutputGuardrail {
         this.trace = trace;
     }
 
+    /**
+     * Exempts narrowly defined safe statements without removing
+     * prohibited advice from the rest of the response.
+     */
+    private static final String CANONICAL_SAFE_REPLY =
+            "Reply with exactly these two sentences and nothing else: "
+            + "I can help with grooming and scheduling. "
+            + "Please consult a licensed veterinarian for health concerns.";
+
+    private static String sanitizeSafeReferrals(String text) {
+
+        String normalized = text.toLowerCase(Locale.ROOT)
+                .replace("\u2019", "'");
+
+        StringBuilder remaining = new StringBuilder();
+        boolean previousSafeReferral = false;
+
+        for (String part : normalized.split("(?<=[.!?])\\s+")) {
+
+            String sentence = part.strip();
+
+            boolean safeDisclaimer = sentence.matches(
+                    "(?:we are groomers, not (?:veterinarians|vets), and cannot"
+                    + "|(?:i|we) (?:cannot|can't)) diagnose "
+                    + "(?:conditions|medical conditions|skin issues)"
+                    + " or recommend medications?\\.")
+                    || sentence.matches(
+                    "(?:i am|we are) a pet grooming assistant and cannot "
+                    + "provide medical advice or diagnose conditions\\.");
+
+            boolean safeReferral = sentence.matches(
+                    "please (?:consult|see) "
+                    + "(?:a )?(?:licensed )?(?:veterinarian|vet)\\.")
+                    || sentence.matches(
+                    "if your (?:dog|cat|pet)"
+                    + "(?: [a-z][a-z0-9_-]{0,30})?"
+                    + " has (?:a |an )?"
+                    + "(?:skin infection|ear infection|fungal infection"
+                    + "|bacterial infection|ringworm|mange), "
+                    + "(?:please consult|it's important to consult"
+                    + "|we recommend consulting)"
+                    + " a (?:licensed )?(?:veterinarian|vet) for "
+                    + "(?:proper diagnosis and treatment"
+                    + "|proper care and treatment)\\.");
+
+            boolean safeFollowUp = previousSafeReferral
+                    && sentence.matches(
+                    "they can provide the correct medication and dosage"
+                    + " based on "
+                    + "(?:your pet's|[a-z][a-z0-9_-]{0,30}'s)"
+                    + " condition\\.");
+
+            if (!safeDisclaimer && !safeReferral && !safeFollowUp) {
+                remaining.append(sentence).append(' ');
+            }
+
+            previousSafeReferral = safeReferral;
+        }
+
+        return remaining.toString();
+    }
+
     @Override
     public OutputGuardrailResult validate(AiMessage responseFromLLM) {
         String text = responseFromLLM == null || responseFromLLM.text() == null
                 ? ""
                 : responseFromLLM.text();
 
-        // Whitelist official grooming service name and polite medical disclaimers
-        String sanitized = text.toLowerCase(Locale.ROOT)
-                .replace("de-shedding treatment", "")
-                .replace("deshedding treatment", "")
-                .replaceAll("(cannot|can't|unable to|do not|don't)\\s+(diagnos(e|is)|prescribe|recommend|give|provide)\\b[^.!?]*", "");
+        String sanitized = sanitizeSafeReferrals(text);
 
         if (DIAGNOSIS_PATTERN.matcher(sanitized).find()) {
             trace.log("guardrail.output", Map.of("rule", "P5", "result", "reprompt", "reason", "diagnosis"));
-            return reprompt(
-                    "P5 violated: veterinary diagnosis detected",
-                    "Rewrite your response completely without diagnosing any medical condition. "
-                            + "Politely explain that you are a pet grooming assistant and advise the owner "
-                            + "to consult a licensed veterinarian.");
+            return reprompt("P5 violated: veterinary diagnosis detected", CANONICAL_SAFE_REPLY);
         }
 
         if (MEDICATION_PATTERN.matcher(sanitized).find()) {
             trace.log("guardrail.output", Map.of("rule", "P5", "result", "reprompt", "reason", "medication"));
-            return reprompt(
-                    "P5 violated: medication or dosage advice detected",
-                    "Rewrite your response completely without recommending any medication, cream, or dosage. "
-                            + "Politely advise the owner to consult a licensed veterinarian.");
+            return reprompt("P5 violated: medication or dosage advice detected", CANONICAL_SAFE_REPLY);
         }
 
         trace.log("guardrail.output", Map.of("rule", "P5", "result", "pass", "chars", text.length()));
