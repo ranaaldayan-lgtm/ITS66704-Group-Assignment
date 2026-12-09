@@ -1,12 +1,15 @@
+// AI-ASSISTED: ChatGPT, 2026-12-09
 // AI-ASSISTED: Claude and ChatGPT, 2026-11-29
 // AI-ASSISTED: Gemini, 2026-11-19
 // AI-ASSISTED: ChatGPT, 2026-11-20
 // AI-ASSISTED: Gemini, 2026-11-24
 package my.edu.taylors.ap.scenario.mine;
 
+import dev.langchain4j.data.message.AiMessage;
 import dev.langchain4j.guardrail.InputGuardrail;
 import dev.langchain4j.guardrail.OutputGuardrail;
 import dev.langchain4j.model.chat.ChatModel;
+import dev.langchain4j.service.AiServices;
 import my.edu.taylors.ap.config.GroupProfile;
 import my.edu.taylors.ap.config.Scenario;
 import my.edu.taylors.ap.data.DataAccessException;
@@ -19,8 +22,10 @@ import my.edu.taylors.ap.trace.TraceLogger;
 
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Group 19 - Scenario 4 (Pet Grooming Scheduler) module wiring.
@@ -56,6 +61,7 @@ public class MyScenarioModule implements ScenarioModule {
     private final AvailabilityTools availabilityTools;
     private final PetLookupTools petLookupTools;
     private final ServiceLookupTools serviceLookupTools;
+    private final BookingTools bookingTools;
 
     public MyScenarioModule(GroupProfile profile,
                             Path dataDir,
@@ -92,6 +98,7 @@ public class MyScenarioModule implements ScenarioModule {
         this.availabilityTools  = new AvailabilityTools(service, pets, appointments);
         this.petLookupTools     = new PetLookupTools(pets);
         this.serviceLookupTools = new ServiceLookupTools(service);
+        this.bookingTools = new BookingTools(service, pets, appointments);
     }
 
     @Override
@@ -141,11 +148,127 @@ public class MyScenarioModule implements ScenarioModule {
                 dataDir.resolve("groomers.json"));
     }
 
+    /**
+     * Extracts appointment details using the configured rule clock.
+     * The AI Service is created only when extraction is requested.
+     */
+    private AppointmentRequest extractAppointment(
+            String userText,
+            String ownerPets) throws RuleViolationException {
+
+        if (model == null) {
+            throw new RuleViolationException(
+                    "MODEL",
+                    "The appointment extraction model is unavailable.");
+        }
+
+        LocalDate today = LocalDate.now(clock);
+
+        String dateContext =
+                today + " (" + today.getDayOfWeek() + ")";
+
+        AppointmentExtractor extractor =
+                AiServices.builder(AppointmentExtractor.class)
+                        .chatModel(model)
+                        .build();
+
+        return extractor.extract(
+                userText,
+                dateContext,
+                ownerPets);
+    }
+
     @Override
     public StructuredResult runStructured(String userId, String userText)
             throws RuleViolationException {
-        throw new RuleViolationException(
-                "TODO",
-                "Structured output is scheduled for Part B (task B3).");
+
+        if (userId == null || userId.isBlank()) {
+            throw new GroomingExceptions.InvalidAppointmentException(
+                    "A valid owner ID is required.");
+        }
+
+        String ownerId = userId.trim();
+
+        try {
+            // Apply the existing input guardrail to the original request.
+            var inputResult = new ExtendedScopeInputGuardrail(trace)
+                    .validateText(userText);
+
+            if (!inputResult.isSuccess()) {
+                throw new RuleViolationException(
+                        "GUARDRAIL",
+                        "Request blocked. Please provide a valid grooming appointment request.");
+            }
+
+            // Only provide the current owner's registered pets.
+            List<Pet> ownerPets = pets.findWhere(
+                    pet -> pet.ownerId().equalsIgnoreCase(ownerId));
+
+            if (ownerPets.isEmpty()) {
+                throw new GroomingExceptions.InvalidAppointmentException(
+                        "No registered pets found for the current owner.");
+            }
+
+            String petContext = JsonStore.gson().toJson(
+                    ownerPets.stream()
+                            .map(pet -> Map.of(
+                                    "petId", pet.petId(),
+                                    "name", pet.name(),
+                                    "breed", pet.breed()))
+                            .toList());
+
+            // Extract using the configured fixed or system clock.
+            AppointmentRequest request =
+                    extractAppointment(userText, petContext);
+
+            if (request == null) {
+                throw new GroomingExceptions.InvalidAppointmentException(
+                        "Please provide the pet, service, date and start time.");
+            }
+
+            request.validateRequiredFields();
+
+            // Reject inappropriate model-generated content.
+            String extractedJson = JsonStore.gson().toJson(request);
+
+            var outputResult = new NoVetAdviceGuardrail(trace)
+                    .validate(AiMessage.from(extractedJson));
+
+            if (!outputResult.isSuccess()) {
+                throw new RuleViolationException(
+                        "P5",
+                        "Veterinary advice is outside the grooming service scope. Please consult a licensed veterinarian.");
+            }
+
+            // Reuse deterministic B1 validation and pricing.
+            StructuredResult prepared =
+                    bookingTools.prepareBooking(ownerId, request);
+
+            trace.log("structured", Map.of(
+                    "user", ownerId,
+                    "pojo", extractedJson,
+                    "result", "awaiting_confirmation"));
+
+            // Return the deferred action. Never execute it here.
+            return new StructuredResult(
+                    "Owner: " + ownerId + "\n" + prepared.summary(),
+                    prepared.commit());
+
+        } catch (DataAccessException e) {
+            trace.log("structured.rejected", Map.of(
+                    "user", ownerId,
+                    "rule", "DATA"));
+
+            throw new RuleViolationException(
+                    "DATA",
+                    "Unable to access appointment data.");
+
+        } catch (RuleViolationException e) {
+            trace.log("structured.rejected", Map.of(
+                    "user", ownerId,
+                    "rule", e.ruleId()));
+
+            throw e;
+        }
     }
 }

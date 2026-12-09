@@ -2,12 +2,23 @@
 // AI-ASSISTED: ChatGPT, 2026-11-20
 package my.edu.taylors.ap.scenario.mine;
 
+import dev.langchain4j.model.output.structured.Description;
+
 
 // Records all details needed for appointment request
+@Description("A grooming appointment request for a registered pet")
 public record AppointmentRequest(
+
+        @Description("Registered pet ID from the current owner's pet list. Return null if the pet cannot be uniquely identified.")
         String petId,
+
+        @Description("Requested grooming service code: BATH, FULL, NAIL or DESHED. Return null if unspecified or unclear.")
         String serviceCode,
+
+        @Description("Appointment date in YYYY-MM-DD format, resolved using the supplied current date. Return null if missing or ambiguous.")
         String date,
+
+        @Description("Requested appointment start time in 24-hour HH:mm format. Return null if missing or ambiguous.")
         String startTime
 ) {
 
