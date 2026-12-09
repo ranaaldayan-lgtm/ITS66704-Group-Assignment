@@ -125,7 +125,7 @@ public class MyScenarioModule implements ScenarioModule {
 
     @Override
     public List<OutputGuardrail> outputGuardrails() {
-        return List.of(new NoVetAdviceGuardrail(trace));
+        return List.of(new NoVetAdviceGuardrail(trace), new QuotationToolGuardrail(trace));
     }
 
     @Override
