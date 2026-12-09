@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-09
 package my.edu.taylors.ap.memory;
 
 import dev.langchain4j.data.message.ChatMessage;
@@ -99,11 +100,17 @@ public class FileChatMemoryStore implements ChatMemoryStore {
     /* TODO [A6] ADDED fileFor method */
     /** Maps a memory id to a safe file name (prevents path traversal such as "../../x"). */
     Path fileFor(Object memoryId) {
-        String safe = String.valueOf(memoryId).replaceAll("[^A-Za-z0-9_-]", "_");
-        if (safe.isBlank()) {
-            safe = "default";
+        String id = String.valueOf(memoryId);
+        // Preserve existing filenames for standard user IDs.
+        if (id.matches("[A-Za-z0-9_-]+")) {
+            return dir.resolve(id + ".json");
         }
-        return dir.resolve(safe + ".json");
+        // Encode unsafe user IDs to prevent collisions like user/01 and user_01.
+        String safe = java.util.HexFormat.of().formatHex(
+                id.getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        // Use a reserved prefix to distinguish encoded filenames.
+        return dir.resolve("~" + safe + ".json");
     }
 
     private void quarantine(Path file) {
