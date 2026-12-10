@@ -113,12 +113,17 @@ public class MyScenarioModule implements ScenarioModule {
 
     @Override
     public List<InputGuardrail> inputGuardrails() {
-        return List.of(new ExtendedScopeInputGuardrail(trace));
+        return List.of(
+                new ExtendedScopeInputGuardrail(trace)
+        );
     }
 
     @Override
     public List<OutputGuardrail> outputGuardrails() {
-        return List.of(new NoVetAdviceGuardrail(trace));
+        return List.of(
+                new NoVetAdviceGuardrail(trace),
+                new NoPhantomBookingOutputGuardrail(trace)
+        );
     }
 
     @Override
