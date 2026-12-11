@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap;
 
 import javafx.application.Application;
@@ -16,6 +17,7 @@ public class App extends Application {
 
     private AgentRuntime runtime;
     private ChatController controller;
+    private ChatView view;
 
     @Override
     public void start(Stage stage) {
@@ -32,7 +34,7 @@ public class App extends Application {
         ConversationModel model = new ConversationModel();
         model.userIdProperty().set(runtime.module().defaultUserId());
         controller = new ChatController(model, runtime);
-        ChatView view = new ChatView(model, controller, runtime.profile(),
+        view = new ChatView(model, controller, runtime.profile(),
                 runtime.module().structuredActionLabel(), runtime.module().dataFiles());
         model.add(ConversationModel.Role.SYSTEM, "Connected to " + runtime.config().provider() + " / "
                 + runtime.config().modelName() + ". Trace file: " + runtime.trace().currentFile());
@@ -45,6 +47,9 @@ public class App extends Application {
 
     @Override
     public void stop() throws Exception {
+        if (view != null) {
+            view.shutdown();
+        }
         if (controller != null) {
             controller.shutdown();
         }

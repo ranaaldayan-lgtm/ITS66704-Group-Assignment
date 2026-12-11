@@ -44,6 +44,12 @@ public class ChatController {
         this.runtime = runtime;
         // trace events arrive on the worker thread -> hop to the FX thread before touching the model
         runtime.trace().addObserver(line -> Platform.runLater(() -> model.addTrace(line)));
+
+        model.userIdProperty().addListener((obs, oldId, newId) -> {
+            if (!java.util.Objects.equals(oldId, newId)) {
+                model.entries().clear();
+            }
+        });
     }
 
     /** The view supplies a dialog that asks the user "commit this?" and returns the answer. */
@@ -91,6 +97,9 @@ public class ChatController {
 
     /** Forget the current user's conversation (deletes runtime/memory/<user>.json). */
     public void onClearMemory() {
+        if (model.busyProperty().get()) {
+            return;
+        }
         String user = model.userIdProperty().get().trim();
         runtime.memoryStore().deleteMessages(user);
         runtime.trace().log("memory", Map.of("event", "cleared", "user", user));
@@ -99,7 +108,7 @@ public class ChatController {
 
     /** Cancel button: stop waiting for a slow model. */
     public void onCancel() {
-        if (current != null && current.isRunning()) {
+        if (current != null && !current.isDone()) {
             current.cancel(true);
         }
     }
@@ -126,11 +135,23 @@ public class ChatController {
             afterEachCall.run();
         });
         task.setOnCancelled(e -> {
-            model.busyProperty().set(false);
+
             runtime.trace().log("cancelled", Map.of("by", "user"));
-            model.add(Role.SYSTEM, "Cancelled. (The model may still finish in the background; its answer is ignored.)");
+            model.add(Role.SYSTEM, "Cancelled. Waiting for background work to stop; its answer is ignored.");
         });
-        worker.submit(task);
+        worker.execute(() -> {
+            try {
+                task.run();
+            } finally {
+                Platform.runLater(() -> {
+                    if (current == task && task.isCancelled()) {
+                        current = null;
+                        model.busyProperty().set(false);
+                        afterEachCall.run();
+                    }
+                });
+            }
+        });
     }
 
     /** Turns exceptions into messages a user can act on. */
