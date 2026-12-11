@@ -1,3 +1,5 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
+// AI-ASSISTED: ChatGPT, 2026-12-09
 package my.edu.taylors.ap.memory;
 
 import dev.langchain4j.data.message.ChatMessage;
@@ -77,8 +79,22 @@ public class FileChatMemoryStore implements ChatMemoryStore {
         Path file = fileFor(memoryId);
         try {
             Path tmp = Files.createTempFile(dir, "mem", ".tmp");
-            Files.writeString(tmp, ChatMessageSerializer.messagesToJson(messages), StandardCharsets.UTF_8);
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.writeString(tmp,
+                        ChatMessageSerializer.messagesToJson(messages),
+                        StandardCharsets.UTF_8);
+
+                try {
+                    Files.move(tmp, file,
+                            StandardCopyOption.ATOMIC_MOVE,
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    Files.move(tmp, file,
+                            StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(tmp);
+            }
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot save memory for " + memoryId, e);
         }
@@ -99,11 +115,36 @@ public class FileChatMemoryStore implements ChatMemoryStore {
     /* TODO [A6] ADDED fileFor method */
     /** Maps a memory id to a safe file name (prevents path traversal such as "../../x"). */
     Path fileFor(Object memoryId) {
-        String safe = String.valueOf(memoryId).replaceAll("[^A-Za-z0-9_-]", "_");
-        if (safe.isBlank()) {
-            safe = "default";
+        String id = String.valueOf(memoryId);
+
+        // Preserve official owner filenames.
+        if (id.matches("(?i)OWN-[0-9]{2}")) {
+            return dir.resolve(
+                    id.toUpperCase(java.util.Locale.ROOT) + ".json");
         }
-        return dir.resolve(safe + ".json");
+
+        byte[] bytes = id.getBytes(StandardCharsets.UTF_8);
+
+        // Preserve the existing hexadecimal encoding for short IDs.
+        if (bytes.length <= 80) {
+            return dir.resolve(
+                    "~" + java.util.HexFormat.of().formatHex(bytes)
+                    + ".json");
+        }
+
+        // Bound the filename length for long identifiers.
+        try {
+            byte[] digest = java.security.MessageDigest
+                    .getInstance("SHA-256")
+                    .digest(bytes);
+
+            return dir.resolve(
+                    "~h-" + java.util.HexFormat.of().formatHex(digest)
+                    + ".json");
+
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void quarantine(Path file) {

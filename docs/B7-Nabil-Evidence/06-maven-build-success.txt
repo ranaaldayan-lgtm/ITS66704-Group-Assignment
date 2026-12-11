@@ -1,0 +1,71 @@
+Maven Verify after all changesE:\IntelliJ\IntelliJ IDEA 2026.3\plugins\maven-plugin\lib\maven3\bin\mvn.cmd -Didea.version=2026.3 -Dmaven.ext.class.path=E:\IntelliJ\IntelliJ IDEA 2026.3\plugins\maven-plugin\lib\intellij.maven.rt\maven-event-listener.jar -Djansi.passthrough=true -Dstyle.color=always -Dmaven.repo.local=C:\Users\adavi\.m2\repository verify -f pom.xml
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------< my.edu.taylors.ap:its66704-assignment-agent >-------------
+[INFO] Building ITS66704 AT2 - Scenario Agent 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.4.0:resources (default-resources) @ its66704-assignment-agent ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ its66704-assignment-agent ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.4.0:testResources (default-testResources) @ its66704-assignment-agent ---
+[INFO] skip non existing resourceDirectory E:\IntelliJ\Projects\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ its66704-assignment-agent ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ its66704-assignment-agent ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running my.edu.taylors.ap.AppointmentListToolsTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.084 s -- in my.edu.taylors.ap.AppointmentListToolsTest
+[INFO] Running my.edu.taylors.ap.AppointmentRequestTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in my.edu.taylors.ap.AppointmentRequestTest
+[INFO] Running my.edu.taylors.ap.AvailabilityToolsTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.035 s -- in my.edu.taylors.ap.AvailabilityToolsTest
+[INFO] Running my.edu.taylors.ap.FileChatMemoryStoreTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.192 s -- in my.edu.taylors.ap.FileChatMemoryStoreTest
+[INFO] Running my.edu.taylors.ap.GroupSeederTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in my.edu.taylors.ap.GroupSeederTest
+[INFO] Running my.edu.taylors.ap.GuardrailTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in my.edu.taylors.ap.GuardrailTest
+[INFO] Running my.edu.taylors.ap.JsonStoreTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in my.edu.taylors.ap.JsonStoreTest
+[INFO] Running my.edu.taylors.ap.MoneyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in my.edu.taylors.ap.MoneyTest
+[INFO] Running my.edu.taylors.ap.MyScenarioModuleTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in my.edu.taylors.ap.MyScenarioModuleTest
+[INFO] Running my.edu.taylors.ap.PetLookupToolsTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in my.edu.taylors.ap.PetLookupToolsTest
+[INFO] Running my.edu.taylors.ap.scenario.GroomingServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in my.edu.taylors.ap.scenario.GroomingServiceTest
+[INFO] Running my.edu.taylors.ap.scenario.KopitiamServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in my.edu.taylors.ap.scenario.KopitiamServiceTest
+[INFO] Running my.edu.taylors.ap.scenario.MyServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.001 s -- in my.edu.taylors.ap.scenario.MyServiceTest
+[INFO] Running my.edu.taylors.ap.scenario.OtherScenarioServicesTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in my.edu.taylors.ap.scenario.OtherScenarioServicesTest
+[INFO] Running my.edu.taylors.ap.ServiceLookupToolsTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in my.edu.taylors.ap.ServiceLookupToolsTest
+[INFO] Running my.edu.taylors.ap.TraceLoggerTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 s -- in my.edu.taylors.ap.TraceLoggerTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 72, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] 
+[INFO] --- jar:3.5.0:jar (default-jar) @ its66704-assignment-agent ---
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  1.683 s
+[INFO] Finished at: 2026-12-09T09:18:42+08:00
+[INFO] ------------------------------------------------------------------------
