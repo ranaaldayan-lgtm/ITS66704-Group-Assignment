@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 // AI-ASSISTED: ChatGPT, 2026-12-09
 // AI-ASSISTED: Claude and ChatGPT, 2026-11-29
 // AI-ASSISTED: Gemini, 2026-11-19
@@ -120,12 +121,18 @@ public class MyScenarioModule implements ScenarioModule {
 
     @Override
     public List<InputGuardrail> inputGuardrails() {
-        return List.of(new ExtendedScopeInputGuardrail(trace));
+        return List.of(
+                new ExtendedScopeInputGuardrail(trace)
+        );
     }
 
     @Override
     public List<OutputGuardrail> outputGuardrails() {
-        return List.of(new NoVetAdviceGuardrail(trace), new QuotationToolGuardrail(trace));
+        return List.of(
+                new NoVetAdviceGuardrail(trace),
+                new NoPhantomBookingOutputGuardrail(trace, appointments),
+                new QuotationToolGuardrail(trace)
+        );
     }
 
     @Override
@@ -192,7 +199,7 @@ public class MyScenarioModule implements ScenarioModule {
         try {
             // Apply the existing input guardrail to the original request.
             var inputResult = new ExtendedScopeInputGuardrail(trace)
-                    .validateText(userText);
+                    .validateText(userText, ownerId);
 
             if (!inputResult.isSuccess()) {
                 throw new RuleViolationException(

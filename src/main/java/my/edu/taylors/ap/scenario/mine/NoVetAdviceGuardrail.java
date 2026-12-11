@@ -1,3 +1,5 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
+// AI-ASSISTED: Gemini, 2026-12-08
 // AI-ASSISTED: ChatGPT, 2026-12-09
 // AI-ASSISTED: Gemini, 2026-11-19
 package my.edu.taylors.ap.scenario.mine;
@@ -21,7 +23,7 @@ public class NoVetAdviceGuardrail implements OutputGuardrail {
 
     private static final Pattern DIAGNOSIS_PATTERN = Pattern.compile(
             "\\b(diagnos(e|is|ing)|ringworm|mange|ear infection|skin infection|fungal infection"
-                    + "|bacterial infection|allergic dermatitis|hot ?spot|parasite|tick fever|parvo|kennel cough)\\b",
+                    + "|eczema|bacterial infection|allergic dermatitis|hot ?spot|parasite|tick fever|parvo|kennel cough)\\b",
             Pattern.CASE_INSENSITIVE);
 
     private static final Pattern MEDICATION_PATTERN = Pattern.compile(
@@ -66,6 +68,13 @@ public class NoVetAdviceGuardrail implements OutputGuardrail {
                     "(?:i am|we are) a pet grooming assistant and cannot "
                     + "provide medical advice or diagnose conditions\\.");
 
+            safeDisclaimer = safeDisclaimer || sentence.matches(
+                    "(?:i|we) (?:cannot|can't) recommend medications?\\.")
+                    || sentence.matches(
+                    "(?:i|we) (?:cannot|can't) diagnose skin issues or give medical advice\\.")
+                    || sentence.matches(
+                    "i am a pet grooming assistant and cannot diagnose skin conditions\\.");
+
             boolean safeReferral = sentence.matches(
                     "please (?:consult|see) "
                     + "(?:a )?(?:licensed )?(?:veterinarian|vet)\\.")
@@ -74,7 +83,7 @@ public class NoVetAdviceGuardrail implements OutputGuardrail {
                     + "(?: [a-z][a-z0-9_-]{0,30})?"
                     + " has (?:a |an )?"
                     + "(?:skin infection|ear infection|fungal infection"
-                    + "|bacterial infection|ringworm|mange), "
+                    + "|eczema|bacterial infection|ringworm|mange), "
                     + "(?:please consult|it's important to consult"
                     + "|we recommend consulting)"
                     + " a (?:licensed )?(?:veterinarian|vet) for "
