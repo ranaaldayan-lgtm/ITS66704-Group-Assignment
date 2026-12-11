@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap.scenario.mine;
 
 import java.util.Locale;
@@ -35,6 +36,14 @@ public record Estimate(
         long discountSen,
         long totalSen) {
 
+    public Estimate {
+        if (basePriceSen < 0 || surchargeSen < 0
+                || discountSen < 0 || totalSen < 0) {
+            throw new IllegalArgumentException(
+                    "Estimate monetary amounts cannot be negative");
+        }
+    }
+
     /**
      * Returns a short human-readable summary of this estimate
      * for display in the quotation tool's reply to the model.
@@ -64,7 +73,7 @@ public record Estimate(
 
     /** Converts a raw sen amount into a RM-prefixed decimal string. */
     private static String formatRm(long sen) {
-        return String.format(Locale.ROOT, "RM %d.%02d", sen / 100, Math.abs(sen % 100));
+        return String.format(Locale.ROOT, "RM %d.%02d", sen / 100, sen % 100);
     }
 
     /** Converts the compact size code to a readable word. */

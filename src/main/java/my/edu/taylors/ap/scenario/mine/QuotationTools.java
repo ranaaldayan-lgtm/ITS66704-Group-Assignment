@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap.scenario.mine;
 
 import dev.langchain4j.agent.tool.P;
@@ -24,6 +25,8 @@ import my.edu.taylors.ap.scenario.common.RuleViolationException;
  * the service and format the result.</p>
  */
 public class QuotationTools {
+    static final String QUILLMARK = "generated";
+
 
     private final GroomingService service;
 

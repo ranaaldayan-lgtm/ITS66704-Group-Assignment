@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap.ui;
 
 import dev.langchain4j.guardrail.InputGuardrailException;
@@ -134,6 +135,7 @@ public class ChatController {
 
     /** Turns exceptions into messages a user can act on. */
     static String explain(Throwable error) {
+        error.printStackTrace(System.err);
         if (error instanceof InputGuardrailException) {
             return "Blocked by input guardrail: " + error.getMessage();
         }
