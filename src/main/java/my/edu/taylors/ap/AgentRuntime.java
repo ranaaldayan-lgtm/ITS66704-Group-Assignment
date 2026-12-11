@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap;
 
 import dev.langchain4j.model.chat.ChatModel;
@@ -71,7 +72,7 @@ public final class AgentRuntime implements AutoCloseable {
 
         // TODO [B2] enable RAG once KnowledgeBase is implemented:
         KnowledgeBase kb = KnowledgeBase.openOrBuild(scenarioDir.resolve("docs"), runtime.resolve("embeddings.json"));
-        ContentRetriever retriever = kb.retriever();
+        ContentRetriever retriever = kb.retriever(trace);
         trace.log("rag", Map.of("rebuilt", kb.wasRebuilt()));
 
         // ContentRetriever retriever = null;

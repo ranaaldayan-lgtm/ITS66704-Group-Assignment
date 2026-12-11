@@ -1,3 +1,5 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
+// AI-ASSISTED: Gemini, 2026-12-11
 package my.edu.taylors.ap.rag;
 
 import dev.langchain4j.data.document.Document;
@@ -12,6 +14,10 @@ import dev.langchain4j.rag.content.retriever.EmbeddingStoreContentRetriever;
 import dev.langchain4j.store.embedding.EmbeddingStoreIngestor;
 import dev.langchain4j.store.embedding.inmemory.InMemoryEmbeddingStore;
 
+import my.edu.taylors.ap.trace.TraceLogger;
+import dev.langchain4j.rag.content.ContentMetadata;
+import java.util.ArrayList;
+import java.util.Map;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -99,12 +105,55 @@ public class KnowledgeBase {
 
     /** The retriever that AiServices calls before every user message. */
     public ContentRetriever retriever() {
-        return EmbeddingStoreContentRetriever.builder()
-                .embeddingStore(store)
-                .embeddingModel(embeddingModel)
-                .maxResults(3)        // TODO [B2] tune and justify maxResults / minScore
-                .minScore(0.5)
-                .build();
+        return retriever(null, MAX_RESULTS, MIN_SCORE);
+    }
+
+    public ContentRetriever retriever(TraceLogger trace) {
+        return retriever(trace, MAX_RESULTS, MIN_SCORE);
+    }
+
+    public ContentRetriever retriever(
+            TraceLogger trace,
+            int maxResults,
+            double minScore) {
+
+        ContentRetriever delegate =
+                EmbeddingStoreContentRetriever.builder()
+                        .embeddingStore(store)
+                        .embeddingModel(embeddingModel)
+                        .maxResults(maxResults)
+                        .minScore(minScore)
+                        .build();
+
+        return query -> {
+            var results = delegate.retrieve(query);
+
+            if (trace != null) {
+                List<Map<String, Object>> chunks =
+                        new ArrayList<>();
+
+                for (int i = 0; i < results.size(); i++) {
+                    var content = results.get(i);
+                    Object score = content.metadata()
+                            .get(ContentMetadata.SCORE);
+
+                    chunks.add(Map.of(
+                            "rank", i + 1,
+                            "score", score == null
+                                    ? "unavailable" : score,
+                            "text", content.textSegment().text()));
+                }
+
+                trace.log("rag.retrieval", Map.of(
+                        "query", query.text(),
+                        "maxResults", maxResults,
+                        "minScore", minScore,
+                        "count", results.size(),
+                        "chunks", chunks));
+            }
+
+            return results;
+        };
     }
 
     public boolean wasRebuilt() {
