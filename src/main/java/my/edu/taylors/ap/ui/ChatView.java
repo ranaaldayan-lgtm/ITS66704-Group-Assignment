@@ -922,6 +922,7 @@ public class ChatView {
         Button cancel = button("Cancel", "outline");
 
         cancel.setOnAction(e -> controller.onCancel());
+        cancel.disableProperty().bind(model.cancellableProperty().not());
         cancel.visibleProperty().bind(model.busyProperty());
         cancel.managedProperty().bind(model.busyProperty());
 

@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap.ui;
 
 import javafx.beans.property.BooleanProperty;
@@ -22,11 +23,13 @@ public class ConversationModel {
     private final ObservableList<Entry> entries = FXCollections.observableArrayList();
     private final ObservableList<String> traceLines = FXCollections.observableArrayList();
     private final BooleanProperty busy = new SimpleBooleanProperty(false);
+    private final BooleanProperty cancellable = new SimpleBooleanProperty(false);
     private final StringProperty userId = new SimpleStringProperty("customer1");
 
     public ObservableList<Entry> entries() { return entries; }
     public ObservableList<String> traceLines() { return traceLines; }
     public BooleanProperty busyProperty() { return busy; }
+    public BooleanProperty cancellableProperty() { return cancellable; }
     public StringProperty userIdProperty() { return userId; }
 
     public void add(Role role, String text) {

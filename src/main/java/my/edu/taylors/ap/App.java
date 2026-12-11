@@ -42,6 +42,14 @@ public class App extends Application {
         stage.setTitle("AP ASSIGNMENT - " + runtime.profile().scenario().title() + " - " + runtime.profile().groupCode());
         stage.setScene(new Scene(view.build(), 1366, 768));
         stage.setMaximized(true);
+        stage.setOnCloseRequest(event -> {
+            if (model.busyProperty().get()) {
+                event.consume();
+                model.add(ConversationModel.Role.SYSTEM,
+                        "Please wait for the current operation to finish, "
+                        + "or cancel it if cancellation is available.");
+            }
+        });
         stage.show();
     }
 

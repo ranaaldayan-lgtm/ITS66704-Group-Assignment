@@ -87,7 +87,7 @@ public class ChatController {
                 boolean yes = confirmer.test(result.summary());
                 runtime.trace().log("structured.confirm", Map.of("user", user, "confirmed", yes));
                 if (yes) {
-                    run(result.commit(), done -> model.add(Role.SYSTEM, done));
+                    run(result.commit(), done -> model.add(Role.SYSTEM, done), false);
                 } else {
                     model.add(Role.SYSTEM, "Not committed.");
                 }
@@ -108,12 +108,17 @@ public class ChatController {
 
     /** Cancel button: stop waiting for a slow model. */
     public void onCancel() {
-        if (current != null && !current.isDone()) {
+        if (model.cancellableProperty().get() && current != null && !current.isDone()) {
             current.cancel(true);
         }
     }
 
     private <T> void run(Callable<T> work, Consumer<T> onSuccess) {
+        run(work, onSuccess, true);
+    }
+
+    private <T> void run(Callable<T> work, Consumer<T> onSuccess,
+                         boolean cancellable) {
         Task<T> task = new Task<>() {
             @Override
             protected T call() throws Exception {
@@ -121,13 +126,23 @@ public class ChatController {
             }
         };
         current = task;
+        model.cancellableProperty().set(cancellable);
         model.busyProperty().set(true);
         task.setOnSucceeded(e -> {
-            model.busyProperty().set(false);
-            onSuccess.accept(task.getValue());
-            afterEachCall.run();
+            current = null;
+            model.cancellableProperty().set(false);
+            try {
+                onSuccess.accept(task.getValue());
+            } finally {
+                if (current == null) {
+                    model.busyProperty().set(false);
+                    afterEachCall.run();
+                }
+            }
         });
         task.setOnFailed(e -> {
+            current = null;
+            model.cancellableProperty().set(false);
             model.busyProperty().set(false);
             Throwable error = task.getException();
             runtime.trace().log("error", Map.of("where", "ui", "error", String.valueOf(error)));
@@ -135,6 +150,7 @@ public class ChatController {
             afterEachCall.run();
         });
         task.setOnCancelled(e -> {
+            model.cancellableProperty().set(false);
 
             runtime.trace().log("cancelled", Map.of("by", "user"));
             model.add(Role.SYSTEM, "Cancelled. Waiting for background work to stop; its answer is ignored.");
