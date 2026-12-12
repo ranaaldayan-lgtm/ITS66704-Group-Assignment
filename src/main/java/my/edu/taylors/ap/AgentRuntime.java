@@ -105,4 +105,28 @@ public final class AgentRuntime implements AutoCloseable {
             mcp.close();
         }
     }
+
+    public String chat(String ownerId, String text) throws Exception {
+        if (module instanceof
+                my.edu.taylors.ap.scenario.mine.MyScenarioModule grooming) {
+
+            var result = grooming.directRead(ownerId, text);
+
+            if (result.isPresent()) {
+                var memory = dev.langchain4j.memory.chat.MessageWindowChatMemory
+                        .builder()
+                        .id(ownerId)
+                        .maxMessages(AssistantFactory.MEMORY_WINDOW)
+                        .chatMemoryStore(memoryStore)
+                        .build();
+
+                memory.add(dev.langchain4j.data.message.UserMessage.from(text));
+                memory.add(dev.langchain4j.data.message.AiMessage.from(result.get()));
+
+                return result.get();
+            }
+        }
+
+        return assistant.chat(ownerId, text);
+    }
 }

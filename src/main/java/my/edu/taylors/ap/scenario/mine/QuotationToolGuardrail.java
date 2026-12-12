@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 // AI-ASSISTED: ChatGPT, 2026-12-09
 package my.edu.taylors.ap.scenario.mine;
 
@@ -43,10 +44,77 @@ public final class QuotationToolGuardrail implements OutputGuardrail {
             + "\\d+ min, RM \\d+\\.\\d{2} "
             + "\\(base RM .+\\)\\.");
 
-    private final TraceLogger trace;
+    private static final Pattern CATALOGUE_PRICE_INTENT = Pattern.compile(
+            "\\b(prices?|costs?|rates?|how much|durations?)\\b",
+            Pattern.CASE_INSENSITIVE);
 
-    public QuotationToolGuardrail(TraceLogger trace) {
+    private static final Pattern SERVICE_CONTEXT = Pattern.compile(
+            "\\b(services?|catalogue|catalog|bath|full groom\\w*|full|"
+            + "nail\\w*|deshed|de[- ]?shedding)\\b",
+            Pattern.CASE_INSENSITIVE);
+
+    private final TraceLogger trace;
+    private final ServiceLookupTools serviceLookup;
+
+    public QuotationToolGuardrail(TraceLogger trace,
+                                  ServiceLookupTools serviceLookup) {
         this.trace = trace;
+        this.serviceLookup = serviceLookup;
+    }
+
+    private OutputGuardrailResult verifiedCatalogue(String userText) {
+        List<String> codes = new ArrayList<>();
+
+        if (Pattern.compile("\\b(all|every|catalogue|catalog)\\b",
+                Pattern.CASE_INSENSITIVE).matcher(userText).find()) {
+            codes.addAll(List.of("BATH", "FULL", "NAIL", "DESHED"));
+        } else {
+            if (Pattern.compile("\\bbath\\b",
+                    Pattern.CASE_INSENSITIVE).matcher(userText).find()) {
+                codes.add("BATH");
+            }
+            if (Pattern.compile("\\bfull\\b",
+                    Pattern.CASE_INSENSITIVE).matcher(userText).find()) {
+                codes.add("FULL");
+            }
+            if (Pattern.compile("\\bnail\\w*\\b",
+                    Pattern.CASE_INSENSITIVE).matcher(userText).find()) {
+                codes.add("NAIL");
+            }
+            if (Pattern.compile("\\b(deshed|de[- ]?shedding)\\b",
+                    Pattern.CASE_INSENSITIVE).matcher(userText).find()) {
+                codes.add("DESHED");
+            }
+        }
+
+        if (codes.isEmpty()) {
+            codes.addAll(List.of("BATH", "FULL", "NAIL", "DESHED"));
+        }
+
+        List<String> verified = new ArrayList<>();
+
+        try {
+            for (String code : codes) {
+                verified.add(serviceLookup.lookupService(code));
+            }
+        } catch (GroomingExceptions.UnknownServiceException e) {
+            trace.log("guardrail.output", Map.of(
+                    "rule", "CATALOGUE_PRICE",
+                    "result", "withheld",
+                    "reason", "service_lookup_failed"));
+
+            return successWith("I could not verify the service prices.");
+        }
+
+        trace.log("guardrail.output", Map.of(
+                "rule", "CATALOGUE_PRICE",
+                "result", "verified",
+                "source", "direct_service_lookup",
+                "codes", codes));
+
+        return successWith(String.join("\n\n", verified)
+                + "\n\nThese are base prices and durations. "
+                + "Final quotations may vary by pet size and eligibility.");
     }
 
     @Override
@@ -98,6 +166,12 @@ public final class QuotationToolGuardrail implements OutputGuardrail {
 
         if (!QUOTE_INTENT.matcher(userText).find()
                 || !PERSONALISED.matcher(userText).find()) {
+
+            if (CATALOGUE_PRICE_INTENT.matcher(userText).find()
+                    && SERVICE_CONTEXT.matcher(userText).find()) {
+                return verifiedCatalogue(userText);
+            }
+
             return success();
         }
 

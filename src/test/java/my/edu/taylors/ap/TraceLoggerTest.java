@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap;
 
 import my.edu.taylors.ap.trace.TraceLogger;
@@ -67,5 +68,68 @@ class TraceLoggerTest {
         TraceVerifier.Report r = TraceVerifier.verify(again.currentFile());
         assertTrue(r.ok(), String.valueOf(r.problems()));
         assertEquals(2, r.lines());
+    }
+
+    @Test
+    void multipleLoggersPreserveChain() throws Exception {
+        Path dir = Files.createTempDirectory("trace-concurrent");
+
+        TraceLogger first =
+                new TraceLogger(dir, "ITS66704-G01-ABCD", clock);
+
+        first.note("first session");
+
+        TraceLogger second =
+                new TraceLogger(dir, "ITS66704-G01-ABCD", clock);
+
+        second.note("second session");
+        first.note("first session continues");
+        second.note("second session continues");
+
+        TraceVerifier.Report result =
+                TraceVerifier.verify(first.currentFile());
+
+        assertTrue(result.ok(), String.valueOf(result.problems()));
+        assertEquals(4, result.lines());
+    }
+
+    @Test
+    void concurrentLoggersPreserveChain() throws Exception {
+        Path dir = Files.createTempDirectory("trace-parallel");
+
+        TraceLogger first =
+                new TraceLogger(dir, "ITS66704-G01-ABCD", clock);
+
+        TraceLogger second =
+                new TraceLogger(dir, "ITS66704-G01-ABCD", clock);
+
+        var executor =
+                java.util.concurrent.Executors.newFixedThreadPool(2);
+
+        try {
+            var a = executor.submit(() -> {
+                for (int i = 0; i < 40; i++) {
+                    first.note("first-" + i);
+                }
+            });
+
+            var b = executor.submit(() -> {
+                for (int i = 0; i < 40; i++) {
+                    second.note("second-" + i);
+                }
+            });
+
+            a.get(30, java.util.concurrent.TimeUnit.SECONDS);
+            b.get(30, java.util.concurrent.TimeUnit.SECONDS);
+
+        } finally {
+            executor.shutdownNow();
+        }
+
+        TraceVerifier.Report result =
+                TraceVerifier.verify(first.currentFile());
+
+        assertTrue(result.ok(), String.valueOf(result.problems()));
+        assertEquals(80, result.lines());
     }
 }

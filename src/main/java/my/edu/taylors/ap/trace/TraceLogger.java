@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 package my.edu.taylors.ap.trace;
 
 import java.io.BufferedWriter;
@@ -38,7 +39,7 @@ public final class TraceLogger {
     private final List<Consumer<String>> observers = new CopyOnWriteArrayList<>();
     private String previousHash = GENESIS;
     private long sequence;
-    private Path currentFile;
+    private static final Object APPEND_MONITOR = new Object();
 
     public TraceLogger(Path dir, String watermarkId) {
         this(dir, watermarkId, Clock.systemDefaultZone());
@@ -66,29 +67,47 @@ public final class TraceLogger {
      */
     public synchronized void log(String type, Map<String, ?> data) {
         Path file = fileForToday();
-        if (!file.equals(currentFile)) {
-            currentFile = file;
-            resumeChain(file);
+
+        synchronized (APPEND_MONITOR) {
+            Path lockFile = dir.resolve(".trace-write.lock");
+
+            try (var channel = java.nio.channels.FileChannel.open(
+                    lockFile,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE);
+                 var lock = channel.lock()) {
+
+                resumeChain(file);
+
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("seq", ++sequence);
+                entry.put("ts", Instant.now(clock).toString());
+                entry.put("wm", watermarkId);
+                entry.put("type", type);
+                entry.put("data", data == null ? Map.of() : data);
+                entry.put("prev", previousHash);
+
+                String body = Json.write(entry);
+                String bodyOpen = body.substring(0, body.length() - 1);
+                String hash = sha256(bodyOpen);
+                String line = bodyOpen + ",\"hash\":\"" + hash + "\"}";
+
+                try (BufferedWriter w = Files.newBufferedWriter(
+                        file, StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE,
+                        StandardOpenOption.APPEND)) {
+                    w.write(line);
+                    w.newLine();
+                }
+
+                previousHash = hash;
+
+            } catch (IOException e) {
+                throw new UncheckedIOException(
+                        "Cannot write trace file " + file, e);
+            }
         }
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("seq", ++sequence);
-        entry.put("ts", Instant.now(clock).toString());
-        entry.put("wm", watermarkId);
-        entry.put("type", type);
-        entry.put("data", data == null ? Map.of() : data);
-        entry.put("prev", previousHash);
-        String body = Json.write(entry);                 // ends with '}'
-        String bodyOpen = body.substring(0, body.length() - 1);
-        String hash = sha256(bodyOpen);
-        String line = bodyOpen + ",\"hash\":\"" + hash + "\"}";
-        try (BufferedWriter w = Files.newBufferedWriter(file, StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
-            w.write(line);
-            w.newLine();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Cannot write trace file " + file, e);
-        }
-        previousHash = hash;
+
         String summary = type + " " + summarise(data);
         observers.forEach(o -> o.accept(summary));
     }

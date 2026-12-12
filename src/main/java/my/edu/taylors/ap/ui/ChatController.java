@@ -68,7 +68,7 @@ public class ChatController {
         }
         String user = model.userIdProperty().get().trim();
         model.add(Role.USER, text);
-        run(() -> runtime.assistant().chat(user, text), reply -> model.add(Role.AGENT, reply));
+        run(() -> runtime.chat(user, text), reply -> model.add(Role.AGENT, reply));
     }
 
     /**

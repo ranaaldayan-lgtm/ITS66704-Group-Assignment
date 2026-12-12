@@ -1,3 +1,4 @@
+// AI-ASSISTED: ChatGPT, 2026-12-12
 // AI-ASSISTED: ChatGPT, 2026-12-09
 package my.edu.taylors.ap;
 
@@ -36,6 +37,7 @@ class QuotationToolEnforcementTest {
     Path tempDir;
 
     private ScenarioAssistant assistant;
+    private MyScenarioModule module;
     private FixedResponseModel model;
 
     private static final class FixedResponseModel implements ChatModel {
@@ -97,7 +99,10 @@ class QuotationToolEnforcementTest {
 
         JsonStore.of(dataDir.resolve("services.json"), GroomService.class)
                 .saveAll(List.of(
-                        new GroomService("FULL", "Full Groom", 90, 8500L)));
+                        new GroomService("FULL", "Full Groom", 90, 8500L),
+                        new GroomService("BATH", "Bath & Blow-dry", 45, 4500L),
+                        new GroomService("NAIL", "Nail Trim", 15, 1500L),
+                        new GroomService("DESHED", "De-shedding", 60, 6500L)));
 
         JsonStore.of(dataDir.resolve("groomers.json"), Groomer.class)
                 .saveAll(List.of(new Groomer("Kenji", "XL")));
@@ -116,7 +121,7 @@ class QuotationToolEnforcementTest {
 
         model = new FixedResponseModel();
 
-        MyScenarioModule module = new MyScenarioModule(
+        module = new MyScenarioModule(
                 profile, dataDir, runtimeDir,
                 model, trace, clock);
 
@@ -251,5 +256,117 @@ class QuotationToolEnforcementTest {
                 "OWN-01", "Can I get a quotation?");
 
         assertEquals(model.response, answer);
+    }
+
+    @Test
+    void rejectsInventedCataloguePrices() {
+        model.response = "BATH: RM80.00, FULL: RM120.00, "
+                + "NAIL: RM30.00, DESHED: RM100.00";
+
+        String answer = assistant.chat("OWN-01",
+                "Explain all grooming services and their prices in detail.");
+
+        assertFalse(answer.contains("RM80.00"));
+        assertFalse(answer.contains("RM120.00"));
+        assertFalse(answer.contains("RM30.00"));
+        assertFalse(answer.contains("RM100.00"));
+        assertTrue(answer.contains("45.00"));
+        assertTrue(answer.contains("85.00"));
+        assertTrue(answer.contains("15.00"));
+        assertTrue(answer.contains("65.00"));
+    }
+
+    @Test
+    void rejectsInventedSingleServicePrice() {
+        model.response = "Full Groom costs RM999.99.";
+
+        String answer = assistant.chat("OWN-01",
+                "What is the base price of FULL grooming?");
+
+        assertFalse(answer.contains("999.99"));
+        assertTrue(answer.contains("85.00"));
+        assertTrue(answer.contains("90 minutes"));
+    }
+
+    @Test
+    void preservesDocumentPolicyFeeResponse() {
+        model.response = "An additional cleaning fee of RM20.00 applies.";
+
+        String answer = assistant.chat("OWN-01",
+                "What is the additional charge if my pet has fleas?");
+
+        assertEquals(model.response, answer);
+    }
+
+    @Test
+    void directCatalogueReturnsCorrectPrices() throws Exception {
+        String answer = module.directRead("OWN-01",
+                "Explain all grooming services and their prices in detail.")
+                .orElseThrow();
+
+        assertTrue(answer.contains("RM45.00"));
+        assertTrue(answer.contains("RM85.00"));
+        assertTrue(answer.contains("RM15.00"));
+        assertTrue(answer.contains("RM65.00"));
+    }
+
+    @Test
+    void directAppointmentLookupPreservesOwnerIsolation() throws Exception {
+        Files.writeString(tempDir.resolve("runtime/appointments.json"), """
+                [
+                  {
+                    "appointmentId":"GR-0001",
+                    "petId":"PET-002",
+                    "serviceCode":"FULL",
+                    "groomer":"Kenji",
+                    "date":"2026-12-15",
+                    "start":"09:00",
+                    "end":"11:00",
+                    "priceSen":10225,
+                    "ownerId":"OWN-01"
+                  },
+                  {
+                    "appointmentId":"GR-0002",
+                    "petId":"PET-003",
+                    "serviceCode":"BATH",
+                    "groomer":"Kenji",
+                    "date":"2026-12-15",
+                    "start":"12:00",
+                    "end":"13:00",
+                    "priceSen":4500,
+                    "ownerId":"OWN-02"
+                  }
+                ]
+                """);
+
+        String first = module.directRead("OWN-01",
+                "List all my existing grooming appointments.").orElseThrow();
+
+        String second = module.directRead("OWN-02",
+                "List all my existing grooming appointments.").orElseThrow();
+
+        assertTrue(first.contains("GR-0001"));
+        assertFalse(first.contains("GR-0002"));
+        assertTrue(second.contains("GR-0002"));
+        assertFalse(second.contains("GR-0001"));
+    }
+
+    @Test
+    void directReadLeavesPolicyQuestionsToAssistant() throws Exception {
+        assertTrue(module.directRead("OWN-01",
+                "What is the additional charge if my pet has fleas?")
+                .isEmpty());
+
+        assertTrue(module.directRead("OWN-01",
+                "Show me all appointments belonging to OWN-02.")
+                .isEmpty());
+    }
+
+    @Test
+    void directReadRejectsMissingOwner() {
+        assertThrows(
+                my.edu.taylors.ap.scenario.common.RuleViolationException.class,
+                () -> module.directRead("",
+                        "List all my existing grooming appointments."));
     }
 }

@@ -131,7 +131,7 @@ public class MyScenarioModule implements ScenarioModule {
         return List.of(
                 new NoVetAdviceGuardrail(trace),
                 new NoPhantomBookingOutputGuardrail(trace, appointments),
-                new QuotationToolGuardrail(trace)
+                new QuotationToolGuardrail(trace, serviceLookupTools)
         );
     }
 
@@ -277,5 +277,65 @@ public class MyScenarioModule implements ScenarioModule {
 
             throw e;
         }
+    }
+
+    public java.util.Optional<String> directRead(
+            String ownerId, String text) throws Exception {
+
+        String q = text.trim().toLowerCase(java.util.Locale.ROOT);
+
+        boolean catalogue = q.matches(
+                "(?:please )?(?:list|show|explain) (?:me )?(?:all )?"
+                + "(?:available )?(?:grooming )?services"
+                + "(?: (?:with|and|including) (?:their )?"
+                + "(?:service codes, )?(?:base )?prices"
+                + "(?:,? and (?:base )?durations)?)?"
+                + "(?: in detail)?[.!?]?");
+
+        boolean bookings = q.matches(
+                "(?:please )?(?:list|show|view|retrieve) "
+                + "(?:me )?(?:all )?my (?:existing )?"
+                + "(?:grooming )?appointments[.!?]?");
+
+        if (!catalogue && !bookings) {
+            return java.util.Optional.empty();
+        }
+
+        if (ownerId == null || ownerId.isBlank()) {
+            throw new RuleViolationException(
+                    "P0", "A valid owner ID is required.");
+        }
+
+        if (!new ExtendedScopeInputGuardrail(trace)
+                .validateText(text, ownerId).isSuccess()) {
+            throw new RuleViolationException(
+                    "GUARDRAIL", "Request blocked.");
+        }
+
+        String answer;
+        String tool;
+
+        if (catalogue) {
+            List<String> entries = new ArrayList<>();
+
+            for (String code : List.of("BATH", "FULL", "NAIL", "DESHED")) {
+                entries.add(serviceLookupTools.lookupService(code));
+            }
+
+            answer = String.join("\n\n", entries)
+                    + "\n\nBase prices only. Final quotations may vary.";
+            tool = "lookupService";
+        } else {
+            answer = appointmentListTools.listMyAppointments(ownerId);
+            tool = "listMyAppointments";
+        }
+
+        trace.log("direct.read", Map.of(
+                "source", "java",
+                "tool", tool,
+                "owner", ownerId,
+                "result", answer));
+
+        return java.util.Optional.of(answer);
     }
 }
