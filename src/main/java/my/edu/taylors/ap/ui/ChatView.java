@@ -602,9 +602,13 @@ public class ChatView {
         );
 
         Runnable refresh = () ->
-                dataText.setText(readQuietly(files.getValue()));
+                dataText.setText(readQuietly(
+                        files.getValue(),
+                        model.userIdProperty().get()));
 
         files.setOnAction(e -> refresh.run());
+        model.userIdProperty().addListener(
+                (obs, previous, current) -> refresh.run());
 
         Button reload = button("Refresh data", "dark");
         reload.setMaxWidth(Double.MAX_VALUE);
@@ -1195,19 +1199,44 @@ public class ChatView {
                 .orElse(null);
     }
 
-    private static String readQuietly(Path file) {
-
+    static String readQuietly(Path file, String ownerId) {
         if (file == null) {
             return "";
         }
 
-        try {
-            return Files.exists(file)
-                    ? Files.readString(file)
-                    : "(file not created yet: " + file + ")";
+        String name = file.getFileName().toString()
+                .toLowerCase(Locale.ROOT);
 
-        } catch (IOException e) {
-            return "Cannot read " + file + ": " + e.getMessage();
+        String owner = ownerId == null ? "" : ownerId.trim();
+
+        try {
+            if ("appointments.json".equals(name)) {
+                return JsonStore.gson().toJson(
+                        JsonStore.of(file, Appointment.class)
+                                .findWhere(a -> !owner.isBlank()
+                                        && owner.equalsIgnoreCase(a.ownerId())));
+            }
+
+            if ("pets.json".equals(name)) {
+                return JsonStore.gson().toJson(
+                        JsonStore.of(file, Pet.class)
+                                .findWhere(p -> !owner.isBlank()
+                                        && owner.equalsIgnoreCase(p.ownerId())));
+            }
+
+            if (List.of("services.json", "breeds.json",
+                    "groomers.json").contains(name)) {
+                return Files.exists(file)
+                        ? Files.readString(file)
+                        : "(file not created yet)";
+            }
+
+            return "Raw preview unavailable for this file.";
+
+        } catch (IOException |
+                 my.edu.taylors.ap.data.DataAccessException |
+                 RuntimeException e) {
+            return "Unable to read " + name + ".";
         }
     }
 
@@ -1320,13 +1349,16 @@ public class ChatView {
                     )
             );
 
-            Label message = new Label(entry.text());
-            message.setWrapText(true);
-            message.setMaxWidth(470);
-            message.setStyle(
-                    "-fx-text-fill: " + INK +
-                            "; -fx-font-size: 10px;"
-            );
+            javafx.scene.text.Text message =
+                    new javafx.scene.text.Text(entry.text());
+
+            message.setFill(javafx.scene.paint.Color.web(INK));
+            message.setFont(javafx.scene.text.Font.font(10));
+
+            message.wrappingWidthProperty().bind(
+                    javafx.beans.binding.Bindings.max(80,
+                            javafx.beans.binding.Bindings.min(
+                                    470, widthProperty().subtract(60))));
 
             Label time = new Label(
                     String.valueOf(entry.time())

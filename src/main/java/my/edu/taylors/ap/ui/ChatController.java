@@ -48,6 +48,7 @@ public class ChatController {
         model.userIdProperty().addListener((obs, oldId, newId) -> {
             if (!java.util.Objects.equals(oldId, newId)) {
                 model.entries().clear();
+                model.traceLines().clear();
             }
         });
     }
